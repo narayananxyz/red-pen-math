@@ -1,0 +1,11 @@
+{
+  "sample": { "images": true },
+  "user": {},
+  "db": {
+    "rules": [
+      { "path": "", "read": "admin", "write": "admin" },
+      { "path": "data/users/{self}", "read": "interact", "write": "interact" }
+    ]
+  },
+  "ui": { "claims": "all" }
+}

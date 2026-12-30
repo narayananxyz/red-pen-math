@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Red pen math</title>
+<meta name="claude:search" content="A blank writing canvas for math, made for tablet and stylus. It opens on the question or question set that Claude sent from chat; the person sees its graph or drawing if it has one, solves it by hand on graph or lined paper, light or dark, with a choice of pen colors, and taps Correct, and Claude marks the page in red like a teacher, with ticks, circles and short notes. It can write another question of the same type, and a test is marked in one go at the end with a score. Pages can be saved to a private list. Handwriting tutor, homework checker, Apple Pencil notebook.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;650&family=Nothing+You+Could+Do&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="app.css">
+<!--
+FOR CLAUDE: how to send a question from chat.
+This page holds no questions. It opens on the document data/users/<id>/now in this artifact's database, where <id> is what
+db_whoami returns for the person. Write that document with op "set" (pass ifVersion if it exists); an open page picks it up by itself.
+{ "id": "new and unique, letters digits and hyphens", "title": "Factoring", "at": <ms since 1970>,
+  "questions": [ { "q": "Factor completely. $$x^2-5x+6$$", "answer": "$(x-2)(x-3)$", "steps": ["..."], "check": {"type":"expr","value":"(x-2)*(x-3)"} } ] }
+A question can have a "figure" beside "q": ONLY when the student needs to look at a graph or drawing to answer it, never as decoration.
+Say in "q" to use the graph. Whatever must be read off it sits exactly on grid lines or is labelled, and it must not show the answer.
+The student can enlarge or hide it, and Claude sees it when marking. The format, with all items, is FIG_FORMAT at the top of figure.js:
+"figure": {"x":[-6,6],"y":[-4,8],"alt":"A parabola","items":[{"fn":"x^2-3"},{"points":["0,-3"]},{"text":"f","at":"3,7"}]}
+Points are "x,y" strings. Items: fn, px with py, line, points, vline, shade with side, text with at. "axes":false makes a plain drawing.
+Add "mode": "test" beside "title" ONLY when the person asks for a test, or asks for the marking to come at the end: then nothing is
+marked until they tap Finish test, and all pages are corrected together. Without it each page has its own Correct button.
+The page can write more questions like the one in hand by itself (Another like this), from its "q", "answer" and "steps".
+Text is plain, with LaTeX between $ or $$. Solve and verify every question yourself first. "steps" is one full correct solution.
+"check" is for the calculator: {"type":"expr","value":"..."} for one value or expression, or {"type":"set","values":["5","-2"]} for all
+solutions. Syntax: * / ^ ( ) sqrt() cbrt() abs() sin() cos() tan() ln() log10() i pi e and one-letter variables. Leave it out for
+intervals, words or units. Saved pages are in data/users/<id>/lists/saved (result, mistakes) and .../lists/ink (strokes).
+When something went wrong: data/users/<id>/lists/log/recent lists the last 25 requests to Claude with their steps, times and errors.
+-->
+</head><body>
+<header>
+  <nav id="tools" hidden aria-label="Writing tools">
+    <div class="penbox"><button id="pen" class="ic" aria-label="Pen, tap again for colors" title="Pen, tap again for colors" aria-pressed="true" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="tip" d="M4 20l1.2-4.6 3.4 3.4z"/><path d="M4 20l1.2-4.6L16.3 4.3a2.4 2.4 0 013.4 3.4L8.6 18.8zM14.3 6.3l3.4 3.4"/><path class="tipline" d="M12 21.5h8.5"/></svg></button>
+      <div id="colors" role="group" aria-label="Pen color" hidden><button data-c="" aria-label="Black (white on dark paper)" title="Black"></button><button data-c="b" aria-label="Blue" title="Blue"></button><button data-c="p" aria-label="Purple" title="Purple"></button><button data-c="g" aria-label="Green" title="Green"></button></div>
+    </div>
+    <button id="rub" class="ic" aria-label="Eraser" title="Eraser" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 20H20M4.7 13.2l8-8.3a2 2 0 012.9 0l4 4a2 2 0 010 2.8L11.5 20h-3l-3.8-3.9a2 2 0 010-2.9zM8.8 9l7 7"/></svg></button>
+    <button id="undo" class="ic" aria-label="Undo" title="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.5L3.5 9 8 13.5M4 9h10a5.5 5.5 0 010 11h-4"/></svg></button>
+    <button id="redo" class="ic" aria-label="Redo" title="Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4.5L20.5 9 16 13.5M20 9H10a5.5 5.5 0 000 11h4"/></svg></button>
+    <button id="clear" class="ic" aria-label="Clear the page" title="Clear the page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M10 4h4M6.5 7l1 13h9l1-13M10.5 11v5M13.5 11v5"/></svg></button>
+    <button id="marksT" class="ic" aria-label="Show or hide the red marks" title="Show or hide the red marks" aria-pressed="true" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="markred" d="M2.5 13.5l3.5 3.5L12 8.5M14 9l7 7M21 9l-7 7"/></svg></button>
+  </nav>
+  <span class="grow"></span>
+  <div id="clock" role="group" aria-label="Timer" hidden><span id="time" role="timer">0:00</span><button id="reset" class="ic" aria-label="Reset timer" title="Reset timer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5a7 7 0 107-7H8M11 2.5L8 5.5l3 3"/></svg></button></div>
+  <button id="view" class="ic" aria-label="Paper, colors and finger writing" title="Paper, colors and finger writing" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h7M17 7h3M4 17h3M13 17h7"/><circle cx="14" cy="7" r="2.6"/><circle cx="10" cy="17" r="2.6"/></svg></button>
+  <button id="list" class="ic" aria-label="Saved pages" title="Saved pages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 012-2h4l2 2.5h8a2 2 0 012 2V17a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></button>
+  <button id="save" class="ic" aria-label="Save" title="Save" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 6a1.5 1.5 0 011.5-1.5h10l3.5 3.5v10a1.5 1.5 0 01-1.5 1.5H6A1.5 1.5 0 014.5 18z"/><path class="todo" d="M8 4.5v4.5h7V4.5M8 19.5v-6h8v6"/><path class="did" d="M8 12.5l3 3 5-6"/></svg></button>
+  <button id="correct" class="red" hidden>Correct</button>
+  <claude-share></claude-share>
+</header>
+<p id="saved" role="status" hidden></p>
+<div id="fresh" hidden role="status"><p>A new question is here. This page is not saved.</p><button id="freshSave">Save, then open</button><button id="freshOpen" class="red">Open it</button></div>
+<section id="empty"><h2 id="emptyT">Checking for your question</h2><p id="emptyP"></p></section>
+<section id="ask" hidden>
+  <button id="prev" class="round" aria-label="Previous question">‹</button>
+  <div><div class="head"><h1 id="title">Red pen math</h1><p id="meta"></p></div><div id="q"></div><button id="figT" hidden>Hide graph</button></div>
+  <button id="fig" hidden aria-label="Enlarge the graph"></button>
+  <button id="next" class="round" aria-label="Next question">›</button>
+</section>
+<div id="result" hidden role="status"></div>
+<main id="desk" hidden><div id="paper"><div id="lines"></div><canvas id="ink"></canvas><div id="marks"></div><p id="hint">Write your work here, one step under another. To erase, scribble over it.</p></div></main>
+<dialog id="dlg"><div id="dlgb"></div></dialog>
+<section id="pages" hidden></section>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mathjs@13.2.0/lib/browser/math.js"></script>
+<script src="page.js"></script>
+<script src="grade.js"></script>
+<script src="figure.js"></script>
+<script src="app.js"></script>
+</body></html>
