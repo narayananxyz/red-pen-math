@@ -41,6 +41,13 @@ The app holds no questions of its own. It shows the document `data/users/{{USER_
 
 Add `"mode": "test"` beside `title` only when the person asks for a test or for marking at the end. A plain "10 questions" is not a test.
 
+## Calculator
+
+Add `"calculator": true` to a question only when it needs a calculator to be answered, such as a decimal from a logarithm, a root, trigonometry or compound interest. It is set per question and off by default, so one set can mix both. A calculator icon then shows on that question only.
+
+- Say in `q` how to round. Put the rounded value in `answer` and `check`, and verify it in code.
+- Leave it off when an exact answer is wanted, unless the person asks for it.
+
 ## Graphs and drawings
 
 Add a `figure` to a question only when it can't be answered without one, and say in `q` to use the graph. Whatever must be read off it sits exactly on grid lines or has a label. It must not show the answer. Check it against the answer in code.

@@ -28,7 +28,7 @@ QUESTION (LaTeX): ${q.q}
 VERIFIED ANSWER: ${q.answer}
 ${q.figure?`THE QUESTION HAS A PRINTED FIGURE, described exactly by this data (positions are "x,y"): ${JSON.stringify(q.figure)}
 ${opt.figPic?'The LAST picture shows it. ':''}It belongs to the question and is not the student's work. Values read off the figure are right if they fit this data.
-`:''}ONE CORRECT SOLUTION:
+`:''}${q.calculator?'The student had a calculator for this question, so decimals without written working are fine. A decimal is right if it is rounded as the question asks.\n':''}ONE CORRECT SOLUTION:
 ${(q.steps||[]).map((s,i)=>`${i+1}. ${s}`).join('\n')}
 
 PICTURES: Picture 1 is the page exactly as written. ${opt.figPic?'The last picture is the question\'s figure. The ones between':'The other pictures'} show the same writing cut into ${rows.length} rows, labelled L1 to L${rows.length} in blue. The blue label and the blue 0-100 ruler under each row are ours, not the student's. Rows are found by software, so one step may be split over two rows or one row may hold two steps: use picture 1 to understand the layout.
@@ -115,7 +115,7 @@ EXAMPLE QUESTION: ${q.q}
 ${q.figure?`ITS FIGURE: ${JSON.stringify(q.figure)}\n`:''}ITS ANSWER: ${q.answer}
 ITS SOLUTION:
 ${(q.steps||[]).join('\n')}
-${missed?`\nTHE STUDENT'S MISTAKE LAST TIME: ${missed}\nMake sure the new question needs that same step, but do not mention the mistake or give a hint.\n`:''}${q.figure?`
+${q.calculator?`\nCALCULATOR: the student has a scientific calculator, and the new question must need it as the example does. Say how to round, exactly as the example does. "answer" and "check" hold the rounded value. "given" is then {"expr":"..."}, the exact value before rounding, such as ln(20)/0.05, if the answer is one number, and null if not.\n`:''}${missed?`\nTHE STUDENT'S MISTAKE LAST TIME: ${missed}\nMake sure the new question needs that same step, but do not mention the mistake or give a hint.\n`:''}${q.figure?`
 THE FIGURE: the new question needs its own figure of the same kind, with different numbers, added to the JSON as "figure". Everything the student must read off it has to sit exactly on grid lines or be labelled, and the ranges must show all of it. The question must say to use the figure. The figure must not show the answer. Format:
 ${FIG_FORMAT}
 `:''}
@@ -156,6 +156,12 @@ function engineCheck(given,check){
     return true;
   }catch{return null}
 }
+// Is a decimal answer the exact value, rounded? null when that cannot be told.
+function roundedRight(given,check){
+  try{if(check?.type!=='expr'||typeof given?.expr!=='string'||!/^-?\d*\.?\d+$/.test(check.value.trim()))return null;
+    const v=calc(given.expr,{});if(typeof v!=='number'||!Number.isFinite(v))return null;
+    return Math.abs(v-+check.value)<=.5*10**-(check.value.trim().split('.')[1]||'').length*(1+1e-9)}catch{return null}
+}
 const SLOW=100000; // a call that has written nothing for this long is given up
 async function newQuestion(sample,q,old,missed,opt){
   const flat=s=>String(s).replace(/\s/g,''),sig=x=>flat(x.q+JSON.stringify(x.figure||'')),log=opt.log||(()=>{});let slow=0;
@@ -177,7 +183,8 @@ async function newQuestion(sample,q,old,missed,opt){
       let images;if(q.figure){try{images=[await figPicture(a.figure)];d.figure=a.figure}catch(e){drop('figure: '+(e?.message||e));continue}}
       const c=a.check;if(c?.type==='expr'&&typeof c.value==='string')d.check={type:'expr',value:c.value};else if(c?.type==='set'&&Array.isArray(c.values)&&c.values.length)d.check={type:'set',values:c.values.map(String)};
       opt.stage('Checking its answer');
-      if(!q.figure){const sure=engineCheck(a.given,d.check);log('calculator check: '+sure);if(sure)return d;if(sure===false){drop('calculator disagrees');continue}}
+      if(q.calculator){d.calculator=true;const r=roundedRight(a.given,d.check);log('rounding check: '+r);if(r===false){drop('rounding is wrong');continue}}
+      else if(!q.figure){const sure=engineCheck(a.given,d.check);log('calculator check: '+sure);if(sure)return d;if(sure===false){drop('calculator disagrees');continue}}
       const b=await ask('second solution',solvePrompt(d.q,d.figure),images&&{images});if(!b?.possible){drop('called unsolvable');continue}
       let same=sameValue(d.check,(Array.isArray(b.calc)?b.calc:[]).map(String));
       if(same===null){delete d.check;same=(await ask('comparison',agreePrompt(d.q,d.answer,mend(b.answer),d.figure)))?.same===true}

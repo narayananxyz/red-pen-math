@@ -12,9 +12,9 @@ Clone or download this repository, or use the ZIP that the person attached. Read
 
 ## 3. Create the artifact
 
-Create one new artifact, private to the person, titled `Red pen math`, from these six files. Each is served at the top level, without the `site/` folder:
+Create one new artifact, private to the person, titled `Red pen math`, from these seven files. Each is served at the top level, without the `site/` folder:
 
-`site/index.html`, `site/app.css`, `site/page.js`, `site/grade.js`, `site/figure.js`, `site/app.js`
+`site/index.html`, `site/app.css`, `site/page.js`, `site/grade.js`, `site/figure.js`, `site/calculator.js`, `site/app.js`
 
 ## 4. Declare the capabilities
 

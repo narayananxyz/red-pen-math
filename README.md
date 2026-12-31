@@ -33,6 +33,7 @@ Say what you want in chat, and the question opens in the app by itself:
 - "Give me one factoring question in Red pen math."
 - "Five questions on radical equations, a bit harder than last time."
 - "10 mixed Algebra 2 questions as a test, correct at the end."
+- "A compound interest question with a calculator."
 - "A question where I read the equation of a parabola from its graph."
 
 ## What it does
@@ -49,6 +50,7 @@ Say what you want in chat, and the question opens in the app by itself:
 - **Another like this:** a new question of the same type, with its answer checked, without leaving the page.
 - **Test mode:** nothing is marked until the whole test is finished, then you get a score.
 - **Graphs:** a question can come with a graph or drawing when it needs one.
+- **Calculator:** a scientific calculator opens from an icon, only on questions that need one.
 - **Paper and pen:** graph, lined or blank paper, light or dark, four pen colors, and a timer. Scribble over writing to erase it.
 - **Saved pages:** tap the save icon to keep a page. Unsaved pages are dropped when the next question comes.
 

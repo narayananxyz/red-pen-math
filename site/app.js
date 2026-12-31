@@ -102,7 +102,7 @@ function forget(id){try{for(const k of Object.keys(localStorage))if(k.startsWith
 const good=d=>d&&typeof d.id==='string'&&Array.isArray(d.questions)&&d.questions.length&&d.questions.every(q=>typeof q?.q==='string');
 const unsaved=()=>now?.questions.some((_,i)=>{const p=ls.get(`page.${now.id}.${i}`);return p?.s&&p.d});
 function arrive(d){if(!good(d)||d.id===now?.id)return;if(busy||live||now&&unsaved()){waiting=d;$('fresh').hidden=false;return}start(d)}
-function start(d){now=d;n=0;waiting=null;$('fresh').hidden=true;$('pages').hidden=true;ls.set('now',d);forget(d.id);open()}
+function start(d){now=d;n=0;waiting=null;$('fresh').hidden=true;$('pages').hidden=true;ls.set('now',d);forget(d.id);calcBox.clear();showCalc(false);open()}
 $('freshOpen').onclick=()=>{if(!busy&&waiting)start(waiting)};
 $('freshSave').onclick=async()=>{if(busy||!waiting)return;const d=waiting;if(await saveAll())start(d)};
 // ---------- timer: from 0 when the page opens and on every question; it waits while the page is out of sight
@@ -113,12 +113,15 @@ function restart(){ran=0;since=document.hidden?0:performance.now();showTime()}
 $('reset').onclick=restart;setInterval(showTime,250);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){ran=elapsed();since=0}else if(!since)since=performance.now();showTime()});
 function open(){
-  const q=Q();for(const i of['ask','tools','desk'])$(i).hidden=!q;$('empty').hidden=!!q;for(const i of['clock','save','correct'])$(i).hidden=!q;if(q&&timed!==key()){timed=key();restart()}$('title').textContent=now?.title||'Red pen math';if(!q){$('result').hidden=true;return empty()}
+  const q=Q();for(const i of['ask','tools','desk'])$(i).hidden=!q;$('empty').hidden=!!q;for(const i of['clock','save','correct'])$(i).hidden=!q;if(q&&timed!==key()){timed=key();restart()}$('title').textContent=now?.title||'Red pen math';if(!q){$('result').hidden=true;showCalc(false);return empty()}
   ls.set('idx',n);undo=[];redo=[];confirmed='';const p=ls.get('page.'+key());strokes=unpack(p?.s);H=Math.max(1100,p?.h||0);savedAs=p?.as||null;dirty=!!p?.d;
-  const many=now.questions.length>1;const set=now.questions.filter(x=>!x.like).length;$('meta').textContent=!many&&now.mode!=='test'?'':q.like?`Extra practice, like question ${q.like}`:`${now.mode==='test'?'Test, question':'Question'} ${n+1} of ${set}`;tex($('q'),q.q);figOff=false;showFigure();
+  const many=now.questions.length>1;const set=now.questions.filter(x=>!x.like).length;$('meta').textContent=!many&&now.mode!=='test'?'':q.like?`Extra practice, like question ${q.like}`:`${now.mode==='test'?'Test, question':'Question'} ${n+1} of ${set}`;tex($('q'),q.q);if(q.calculator===true)$('meta').textContent+=($('meta').textContent?', calculator':'Calculator')+' allowed';showCalc();figOff=false;showFigure();
   $('prev').hidden=$('next').hidden=!many;$('prev').disabled=!n;$('next').disabled=n>=now.questions.length-1;
   layout();showAttempt(p?.r||null,true);if(over()&&!q.like&&!p?.r){const t=el('button',{textContent:'Test results'});t.onclick=()=>{if(!busy)results()};tell('This page is not corrected yet.');$('result').append(el('div',{className:'acts'},t))}desk.scrollTop=0;buttons();
 }
+// the calculator: only on questions sent with "calculator": true, and closed until its icon is tapped
+const calcBox=makeCalculator($('calc'),ls),showCalc=on=>{const ok=Q()?.calculator===true;$('calcT').hidden=!ok;on=ok&&(on??!$('calc').hidden);$('calc').hidden=!on;$('calcT').ariaExpanded=String(on)};
+$('calcT').onclick=()=>showCalc($('calc').hidden);calcBox.shut.onclick=()=>showCalc(false);
 // the question's graph: beside the question, larger on a tap, and it can be put away to leave more paper
 let figOff=false;const dark=()=>getComputedStyle(paper).backgroundColor!=='rgb(255, 255, 255)';
 function figure(f){const e=el('div',{className:'figure'});try{const c=figCanvas(f,3,dark()?FIG_DARK:FIG_LIGHT);c.setAttribute('role','img');c.setAttribute('aria-label',String(f.alt||'Graph for this question'));e.append(c)}catch(x){console.warn('figure',x);e.append(el('p',{className:'dim',textContent:'The graph for this question could not be drawn. Ask Claude in chat to send the question again.'}))}return e}
