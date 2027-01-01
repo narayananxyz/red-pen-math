@@ -67,10 +67,10 @@ function begin(e){
   if(live){if(live.pen)endStroke();else{if(live.er)strokes=erased;erased=null;live=null;redraw()}pens('took over')}
   pan=null;try{cv.setPointerCapture(e.pointerId)}catch{}
   const er=tool==='rub'||(e.buttons&32)||e.button===5||e.pointerType==='eraser';live={id:e.pointerId,er,s:color?{p:[],c:color}:{p:[]},pen:e.pointerType==='pen'};
-  if(live.pen){lastPen=performance.now();pens(touches.size?'pen down with hand resting':'pen down')}
+  if(live.pen){penGap();lastPen=performance.now();pens(touches.size?'pen down with hand resting':'pen down')}
   if(er){erased=strokes;rubAt=null;rub(e)}else{addPt(live.s,e);$('hint').hidden=true}}
 const touches=new Set;
-for(const t of['pointerdown','pointerup','pointercancel'])addEventListener(t,e=>{if(e.pointerType==='touch'){touches[t==='pointerdown'?'add':'delete'](e.pointerId);if(t==='pointerdown')pens('hand or finger down')}},true);
+for(const t of['pointerdown','pointerup','pointercancel'])addEventListener(t,e=>{if(e.pointerType==='touch'){touches[t==='pointerdown'?'add':'delete'](e.pointerId);if(t==='pointerdown')pens('hand or finger down');if(desk.contains(e.target))hand(t==='pointerdown',e.pointerId)}},true);
 desk.addEventListener('pointerdown',e=>{
   const pen=e.pointerType==='pen',touch=e.pointerType==='touch',resting=performance.now()-lastPen<4000; // just after the pencil, a touch is the hand
   if(touch&&(!finger||resting)){if(!finger&&!live&&performance.now()-lastPen>600&&!pan)pan={id:e.pointerId,x:e.clientX,y:e.clientY,go:false,v:0,t:e.timeStamp};return}
@@ -98,7 +98,11 @@ function endStroke(){const l=live;live=null;if(l.pen)lastPen=performance.now();
     if(l.s.p.length){const left=scribbled(l.s);if(left){change(left);redraw();return}
       draw(g,l.s);change([...strokes,l.s]);const y=box(l.s).y1;if(y>H-160)grow(H+400)}}
 desk.addEventListener('pointerup',up);desk.addEventListener('pointercancel',up);
-for(const t of['touchstart','touchmove'])desk.addEventListener(t,e=>e.preventDefault(),{passive:false}); // no text loupe, no double-tap zoom
+// Every touch on the paper is cancelled from start to end. Otherwise Safari takes a short pencil stroke for a tap, waits for a
+// second tap and swallows the next stroke, or takes a resting hand for a long press.
+for(const t of['touchstart','touchmove','touchend','touchcancel'])desk.addEventListener(t,e=>{if(e.cancelable)e.preventDefault();else if(t==='touchstart')pens('touch not cancelable')},{passive:false});
+for(const t of['selectstart','dragstart','dblclick'])desk.addEventListener(t,e=>e.preventDefault());
+desk.addEventListener('click',e=>{if(e.isTrusted&&e.pointerType!=='mouse')pens('tap on paper')});
 desk.addEventListener('contextmenu',e=>e.preventDefault());
 // Buttons answer when the finger or pencil lifts. The browser's own click is lost while a palm rests on the paper.
 {const taps=new Map;let done=null;const btn=e=>e.target.closest?.('button');
@@ -203,7 +207,12 @@ function note(what){const e={at:Date.now(),what,steps:[]};diary.push(e);while(di
   keepIt();return t=>{if(e.steps.length<40)e.steps.push(`${((Date.now()-e.at)/1000).toFixed(1)} s ${String(t).slice(0,160)}`);keepIt()}}
 // Counts of how the pencil and a resting hand behave on this device, to find out why a stroke was lost. No handwriting in it.
 const penLog={};let penT=null;
-function pens(k){penLog[k]=(penLog[k]||0)+1;if(!penT)penT=setTimeout(()=>{penT=null;if(db&&uid&&!live)db.doc(at('log/pen')).set({at:Date.now(),device:navigator.userAgent,finger,counts:{...penLog}}).catch(()=>{})},15000)}
+// gaps: ms from pencil up to the next pencil down. hands: [ms from pencil up to hand down, ms the hand stayed, ms from hand up to
+// pencil down]. A short last number, time after time, means that the pencil was waiting for the hand.
+const gaps=[],hands=[],held=new Map;
+function penGap(){const t=performance.now();if(t-lastPen<5000)gaps.push(Math.round(t-lastPen));if(gaps.length>60)gaps.shift();const h=hands.at(-1);if(h&&h.length===2)h.push(Math.round(t-h.up))}
+function hand(down,id){const t=performance.now();if(down){held.set(id,[t,t-lastPen]);return}const h=held.get(id);held.delete(id);if(!h||h[1]>5000)return;const x=[Math.round(h[1]),Math.round(t-h[0])];x.up=t;hands.push(x);if(hands.length>30)hands.shift()}
+function pens(k){penLog[k]=(penLog[k]||0)+1;if(!penT)penT=setTimeout(()=>{penT=null;if(db&&uid&&!live)db.doc(at('log/pen')).set({at:Date.now(),device:navigator.userAgent,finger,counts:{...penLog},gaps:gaps.join(' '),hands:hands.map(h=>h.join(' ')).join(', ')}).catch(()=>{})},15000)}
 async function another(){
   if(busy)return;if(!sample){tell('Still connecting to Claude. Try again in a few seconds.');return}
   if(now.questions.length>=60){tell('This set is full. Ask Claude in chat for a new one.');return}
