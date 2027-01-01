@@ -75,3 +75,4 @@ Any item may have `"dash":true` and `"color":"blue"`, `"purple"` or `"green"`. F
 
 - Saved pages, with the result and the mistakes: `data/users/{{USER_ID}}/lists/saved`. Use them to choose what to practice next.
 - When something went wrong in the app: `data/users/{{USER_ID}}/lists/log/recent` holds the last 25 requests to Claude, with times and errors.
+- When the pencil skips: `data/users/{{USER_ID}}/lists/log/pen` counts strokes that were lost, cancelled or taken over since the page was opened. Many "hand or finger down" but no "pen down with hand resting" means that Safari itself holds the pencil back while the hand is down.

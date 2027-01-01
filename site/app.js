@@ -43,7 +43,7 @@ $('pen').onclick=()=>{if(tool==='pen')popup($('colors').hidden);else setTool('pe
 $('marksT').onclick=()=>{const v=$('marks').hidden;$('marks').hidden=!v;$('marksT').ariaPressed=String(v)};
 
 // ---------- pen: the pencil or mouse writes, a finger moves the page, a resting palm does nothing
-let live=null,pan=null,lastPen=0,erased=null;
+let live=null,pan=null,lastPen=-1e9,erased=null;
 const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/sc,(e.clientY-r.top)/sc]};
 const width=e=>e.pointerType==='pen'&&e.pressure>0?1.7+3.4*Math.pow(e.pressure,.7):3.3;
 function addPt(s,e){const[x,y]=pt(e),p=s.p,n=p.length;if(n&&Math.hypot(x-p[n-3],y-p[n-2])<1.4)return;const w=width(e);p.push(x,y,n?p[n-1]*.6+w*.4:w)}
@@ -61,30 +61,46 @@ function scribbled(s){
   if(turns<5||len<4*diag)return null;
   const left=strokes.filter(q=>{let n=0,t=0;for(let i=0;i<q.p.length;i+=3){t++;if(q.p[i]>b.x0-8&&q.p[i]<b.x1+8&&q.p[i+1]>b.y0-8&&q.p[i+1]<b.y1+8)n++}return n<.6*t});
   return left.length<strokes.length?left:null}
-desk.addEventListener('pointerdown',e=>{
-  const writes=e.pointerType!=='touch'||finger;
-  if(!writes){if(!live&&performance.now()-lastPen>600&&!pan)pan={id:e.pointerId,x:e.clientX,y:e.clientY,go:false,v:0,t:e.timeStamp};return}
-  if(e.pointerType==='mouse'&&e.button!==0||live||!paper.contains(e.target))return;
-  e.preventDefault();if(busy||!Q())return;pan=null;cv.setPointerCapture(e.pointerId);
+// Starts a stroke. The pencil always wins: a palm that is already writing (finger writing on), or an old stroke whose end
+// never arrived, must not keep it waiting until the hand is lifted.
+function begin(e){
+  if(live){if(live.pen)endStroke();else{if(live.er)strokes=erased;erased=null;live=null;redraw()}pens('took over')}
+  pan=null;try{cv.setPointerCapture(e.pointerId)}catch{}
   const er=tool==='rub'||(e.buttons&32)||e.button===5||e.pointerType==='eraser';live={id:e.pointerId,er,s:color?{p:[],c:color}:{p:[]},pen:e.pointerType==='pen'};
-  if(er){erased=strokes;rubAt=null;rub(e)}else{addPt(live.s,e);$('hint').hidden=true}
+  if(live.pen){lastPen=performance.now();pens(touches.size?'pen down with hand resting':'pen down')}
+  if(er){erased=strokes;rubAt=null;rub(e)}else{addPt(live.s,e);$('hint').hidden=true}}
+const touches=new Set;
+for(const t of['pointerdown','pointerup','pointercancel'])addEventListener(t,e=>{if(e.pointerType==='touch'){touches[t==='pointerdown'?'add':'delete'](e.pointerId);if(t==='pointerdown')pens('hand or finger down')}},true);
+desk.addEventListener('pointerdown',e=>{
+  const pen=e.pointerType==='pen',touch=e.pointerType==='touch',resting=performance.now()-lastPen<4000; // just after the pencil, a touch is the hand
+  if(touch&&(!finger||resting)){if(!finger&&!live&&performance.now()-lastPen>600&&!pan)pan={id:e.pointerId,x:e.clientX,y:e.clientY,go:false,v:0,t:e.timeStamp};return}
+  if(e.pointerType==='mouse'&&e.button!==0||live&&!pen||!paper.contains(e.target))return;
+  e.preventDefault();if(busy||!Q())return;begin(e);
 });
+// With a hand on the glass, Safari can hand over the hand's in-between points with the pencil's move. Those are left out.
+function points(e){const ev=e.getCoalescedEvents?.()||[],z=ev.at(-1);if(!z)return[e];
+  if(ev.some(q=>q.pointerId!==e.pointerId)||Math.hypot(z.clientX-e.clientX,z.clientY-e.clientY)>6){pens('wrong points');return[e]}return ev}
 desk.addEventListener('pointermove',e=>{
+  // a pencil that is down without a stroke (its start was lost) starts one here
+  if(e.pointerType==='pen'&&live?.id!==e.pointerId&&e.pressure>0&&(e.buttons&33)&&!busy&&Q()&&paper.contains(e.target)){pens('start was lost');begin(e);return}
   if(live&&e.pointerId===live.id){if(live.pen)lastPen=performance.now();
-    const ev=e.getCoalescedEvents?.()||[],all=ev.length?ev:[e];
+    const all=points(e);
     if(live.er){all.forEach(rub);return}
     const from=live.s.p.length;all.forEach(q=>addPt(live.s,q));draw(g,live.s,from);return}
   if(pan&&e.pointerId===pan.id&&!live){const dx=e.clientX-pan.x,dy=e.clientY-pan.y;if(!pan.go&&Math.hypot(dx,dy)<9)return;pan.go=true;desk.scrollTop-=dy;desk.scrollLeft-=dx;const dt=Math.max(1,e.timeStamp-pan.t);pan.v=.7*pan.v+.3*(dy/dt);pan.x=e.clientX;pan.y=e.clientY;pan.t=e.timeStamp}
 });
 function up(e){
-  if(live&&e.pointerId===live.id){const l=live;live=null;if(l.pen)lastPen=performance.now();
-    if(l.er){const was=erased;erased=null;if(was!==strokes){const now=strokes;strokes=was;change(now)}return}
-    if(l.s.p.length){const left=scribbled(l.s);if(left){change(left);redraw();return}
-      draw(g,l.s);change([...strokes,l.s]);const y=box(l.s).y1;if(y>H-160)grow(H+400)}return}
+  if(live&&e.pointerId===live.id){if(live.pen&&e.type==='pointercancel')pens('cancelled');endStroke();return}
   if(pan&&e.pointerId===pan.id){let v=e.timeStamp-pan.t<60?pan.v*16:0;pan=null;const go=()=>{if(live||pan||Math.abs(v)<.5)return;desk.scrollTop-=v;v*=.94;requestAnimationFrame(go)};go()}
 }
+function endStroke(){const l=live;live=null;if(l.pen)lastPen=performance.now();
+    if(l.er){const was=erased;erased=null;if(was!==strokes){const now=strokes;strokes=was;change(now)}return}
+    if(l.s.p.length){const left=scribbled(l.s);if(left){change(left);redraw();return}
+      draw(g,l.s);change([...strokes,l.s]);const y=box(l.s).y1;if(y>H-160)grow(H+400)}}
 desk.addEventListener('pointerup',up);desk.addEventListener('pointercancel',up);
 for(const t of['touchstart','touchmove'])desk.addEventListener(t,e=>e.preventDefault(),{passive:false}); // no text loupe, no double-tap zoom
+// a hand that rests half off the paper must not start a scroll or zoom, which would cancel the pencil
+addEventListener('touchmove',e=>{if(e.cancelable&&(live?.pen||performance.now()-lastPen<1500))e.preventDefault()},{passive:false});
 desk.addEventListener('contextmenu',e=>e.preventDefault());
 // Buttons answer when the finger or pencil lifts. The browser's own click is lost while a palm rests on the paper.
 {const taps=new Map;let done=null;const btn=e=>e.target.closest?.('button');
@@ -187,6 +203,9 @@ const diary=ls.get('diary',[]);let diaryT=null;
 function note(what){const e={at:Date.now(),what,steps:[]};diary.push(e);while(diary.length>25)diary.shift();
   const keepIt=()=>{ls.set('diary',diary);clearTimeout(diaryT);diaryT=setTimeout(()=>{if(db&&uid)db.doc(at('log/recent')).set({entries:diary}).catch(()=>{})},800)};
   keepIt();return t=>{if(e.steps.length<40)e.steps.push(`${((Date.now()-e.at)/1000).toFixed(1)} s ${String(t).slice(0,160)}`);keepIt()}}
+// Counts of how the pencil and a resting hand behave on this device, to find out why a stroke was lost. No handwriting in it.
+const penLog={};let penT=null;
+function pens(k){penLog[k]=(penLog[k]||0)+1;if(!penT)penT=setTimeout(()=>{penT=null;if(db&&uid&&!live)db.doc(at('log/pen')).set({at:Date.now(),device:navigator.userAgent,finger,counts:{...penLog}}).catch(()=>{})},15000)}
 async function another(){
   if(busy)return;if(!sample){tell('Still connecting to Claude. Try again in a few seconds.');return}
   if(now.questions.length>=60){tell('This set is full. Ask Claude in chat for a new one.');return}
