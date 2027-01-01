@@ -97,3 +97,7 @@ The page loads [KaTeX](https://katex.org), [math.js](https://mathjs.org) and two
 ## Contributing
 
 Changes to `main` go through a pull request. If you change how questions are sent, update both the comment at the top of `site/index.html` and `skill/SKILL.md`.
+
+## License
+
+[MIT](LICENSE). Use it, change it and share it freely, as long as you keep the license notice.
