@@ -58,7 +58,7 @@ h3{font-size:16px;font-weight:650;margin:18px 0 8px}
 #figT{min-height:36px;font-size:14px;margin-top:8px}
 .figure.big canvas{width:100%}.try .figure{grid-column:1/-1}.try .figure canvas{width:min(280px,100%);border-radius:8px}
 @media(max-width:600px){#ask{flex-wrap:wrap}#fig{order:9;margin:auto}#fig canvas{max-width:80vw;height:auto;width:min(80vw,300px)}}
-header{touch-action:none;display:flex;align-items:center;gap:2px;background:var(--card);border-bottom:1px solid var(--line);padding:calc(3px + env(safe-area-inset-top,0px)) max(8px,env(safe-area-inset-right,0px)) 3px max(8px,env(safe-area-inset-left,0px));--claude-color:var(--ink);--claude-background:transparent}
+header{display:flex;align-items:center;gap:2px;background:var(--card);border-bottom:1px solid var(--line);padding:calc(3px + env(safe-area-inset-top,0px)) max(8px,env(safe-area-inset-right,0px)) 3px max(8px,env(safe-area-inset-left,0px));--claude-color:var(--ink);--claude-background:transparent}
 #tools{display:flex;align-items:center;gap:2px}
 .ic{width:44px;padding:0;border:0;background:none;display:grid;place-items:center;flex:none}
 .ic svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -80,4 +80,3 @@ header .red{padding-inline:18px;min-height:40px;margin-left:6px;white-space:nowr
 .ckeys .num{background:var(--card);border-color:var(--line);font-size:20px;font-weight:500}.ckeys .eq{grid-column:span 2;background:light-dark(#1f3fb5,#4a68e0);color:var(--on);font-size:22px}
 .ckeys button:active{filter:brightness(.88)}
 .ckeys .op{font-size:23px}
-body{touch-action:none}#ask,#result{touch-action:pan-x pan-y}#pages,dialog{touch-action:manipulation}

@@ -99,8 +99,6 @@ function endStroke(){const l=live;live=null;if(l.pen)lastPen=performance.now();
       draw(g,l.s);change([...strokes,l.s]);const y=box(l.s).y1;if(y>H-160)grow(H+400)}}
 desk.addEventListener('pointerup',up);desk.addEventListener('pointercancel',up);
 for(const t of['touchstart','touchmove'])desk.addEventListener(t,e=>e.preventDefault(),{passive:false}); // no text loupe, no double-tap zoom
-// a hand that rests half off the paper must not start a scroll or zoom, which would cancel the pencil
-addEventListener('touchmove',e=>{if(e.cancelable&&(live?.pen||performance.now()-lastPen<1500))e.preventDefault()},{passive:false});
 desk.addEventListener('contextmenu',e=>e.preventDefault());
 // Buttons answer when the finger or pencil lifts. The browser's own click is lost while a palm rests on the paper.
 {const taps=new Map;let done=null;const btn=e=>e.target.closest?.('button');
