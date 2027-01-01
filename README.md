@@ -26,7 +26,16 @@ Write one step under another, as on paper. Right steps get a tick. This one is s
 
 Fix the mistake on the page and tap **Correct** again, or tap **Another like this** for a new question of the same type.
 
-## Set it up
+## Try ChatGPT on iPad (experimental)
+
+1. Download [RedPen.md](chatgpt/RedPen.md) using the raw file download button. Attach it to a ChatGPT conversation.
+2. Send “Follow the attached RedPen.md guide. Give me one easy factoring question and show the notebook in an HTML preview.”
+3. If **Preview** appears, open it and write on the grid. Tap **Copy page**, then paste the image into the same chat and send it. Copy before closing the preview because the notebook has no persistent storage. If clipboard access fails, attach a screenshot. If Preview is missing, send a photo of handwritten work.
+4. ChatGPT checks the submitted image and can return a marked PNG when Python file tools are available. Otherwise it can explain the corrections in text.
+
+This uses ordinary ChatGPT messages, file uploads and tools within your plan limits. No MCP server, API key or separate API calls. The preview cannot submit handwriting automatically or update the original page with corrections. [Preview availability](https://help.openai.com/en/articles/20001246-working-with-writing-blocks-and-code-blocks-in-chatgpt) varies by device and account. The native iPad workflow still needs testing.
+
+## Set it up in Claude
 
 You get your own private copy. There is nothing to install and no server to run.
 
