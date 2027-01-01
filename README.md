@@ -1,8 +1,30 @@
 # Red pen math
 
-A math notebook that runs inside Claude. You ask Claude for a question in chat, solve it by hand on an iPad with Apple Pencil, and tap **Correct**. Claude reads the handwriting and marks the page in red, the way a teacher would.
+**Math practice by hand, marked in red pen by Claude.** Ask Claude for a question in chat, solve it on an iPad with Apple Pencil, and tap **Correct**. Claude reads your handwriting, finds the first mistake and writes a short note next to it, the way a teacher would.
 
-![A cube root problem solved by hand, with red ticks on every step](docs/right.png)
+![Solving 3x − 5 = 16 by hand. Claude circles the slip and writes in red: adding 5 to 16 gives 21, not 11.](docs/mistake.gif)
+
+*Recorded on an iPad, with the writing sped up 2×.*
+
+[Set it up](#set-it-up) · [How it works](#how-it-works) · [What to ask for](#ask-for-questions) · [Features](#features) · [Good to know](#good-to-know) · [Watch the 40-second video](docs/promo.mp4)
+
+## How it works
+
+### 1. Ask for questions in chat
+
+<img src="docs/ask.gif" width="360" alt="An illustration of a chat asking for 5 warm-up questions, and the five questions that come back">
+
+Say what you want to practice. The questions open in the app by themselves.
+
+### 2. Solve by hand, then tap Correct
+
+![Factoring x² + 7x + 12 by hand. Every step gets a red tick and the answer is marked right.](docs/factoring.gif)
+
+Write one step under another, as on paper. Right steps get a tick. This one is sped up 4× while writing.
+
+### 3. Fix it, or try another
+
+Fix the mistake on the page and tap **Correct** again, or tap **Another like this** for a new question of the same type.
 
 ## Set it up
 
@@ -37,16 +59,13 @@ Say what you want in chat, and the question opens in the app by itself:
 - "A compound interest question with a calculator."
 - "A question where I read the equation of a parabola from its graph."
 
-## What it does
+## Features
 
-**Finds the first mistake.** Slips are circled, with a short note on the right step. If a step is wrong but the later work follows from it, only the first one is marked as the mistake.
+| One slip, circled | Several mistakes, each with a note |
+| --- | --- |
+| ![A complex number problem in dark mode, with one slip circled in red](docs/one-slip.png) | ![A square root problem with three mistakes, each with a handwritten red note](docs/several-mistakes.png) |
 
-![A complex number problem in dark mode, with one slip circled in red](docs/one-slip.png)
-
-**Explains what went wrong.** This page has three mistakes, each marked where it happens.
-
-![A square root problem with three mistakes, each with a handwritten red note](docs/several-mistakes.png)
-
+- **Finds the first mistake:** if a step is wrong but the later work follows from it, only the first one is marked as the mistake.
 - **Double check:** a calculator in the page tests the final answer. If it disagrees with Claude's marking, Claude looks again. If they still disagree, the page says it could not be sure.
 - **Another like this:** a new question of the same type, with its answer checked, without leaving the page.
 - **Test mode:** nothing is marked until the whole test is finished, then you get a score.
@@ -71,5 +90,14 @@ Say what you want in chat, and the question opens in the app by itself:
 | `capabilities.json` | What the app may use: Claude, your sign-in and storage |
 | `SETUP.md` | The setup steps, written for Claude |
 | `skill/SKILL.md` | How Claude sends questions to the app, saved during setup |
+| `docs/` | The pictures and video on this page |
 
 The page loads [KaTeX](https://katex.org), [math.js](https://mathjs.org) and two Google fonts from the web.
+
+## Contributing
+
+Changes to `main` go through a pull request. If you change how questions are sent, update both the comment at the top of `site/index.html` and `skill/SKILL.md`.
+
+## License
+
+[MIT](LICENSE). Use it, change it and share it freely, as long as you keep the license notice.
