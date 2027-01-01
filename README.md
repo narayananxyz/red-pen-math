@@ -23,6 +23,7 @@ You need a Claude account that can create artifacts. Corrections use that accoun
    ```
 
 3. Open the link on the iPad, signed in to the same Claude account. The first time you tap Correct, choose **Allow**.
+4. On the iPad, turn off **Scribble** in Settings > Apple Pencil. With it on, the Pencil can skip strokes when you write fast.
 
 If Claude can't reach the repository, download it with **Code > Download ZIP**, attach the ZIP to the chat, and send the same prompt.
 
@@ -59,7 +60,7 @@ Say what you want in chat, and the question opens in the app by itself:
 - Claude can misread handwriting or mark something wrongly. Check anything that looks odd.
 - Your questions and saved pages are stored in your own copy, under your account. Handwriting goes to Claude only when you tap Correct.
 - To let someone else use the app, send them this page so they make their own copy. A shared link to your copy may open for them, but it may not save their work.
-- If the Pencil stops writing while your hand rests on the iPad: this is a [WebKit bug](https://bugs.webkit.org/show_bug.cgi?id=269535), fixed by Apple in November 2026 but not in iPadOS 27.3. Until an update has it, rest the whole side of your hand on the screen, not just the little finger, or put a sheet of paper under it. Turning off Scribble in the iPad's Apple Pencil settings may also help with fast writing.
+- If the Pencil stops writing while your hand rests on the iPad: this is a [WebKit bug](https://bugs.webkit.org/show_bug.cgi?id=269535), fixed by Apple in November 2026 but not in iPadOS 27.3. Until an update has it, rest the whole side of your hand on the screen, not just the little finger, or put a sheet of paper under it.
 - It is made for an iPad with Apple Pencil. A mouse works too, and finger writing can be turned on in the view settings.
 
 ## What is in here
